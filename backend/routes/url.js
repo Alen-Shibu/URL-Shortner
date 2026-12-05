@@ -2,6 +2,8 @@ import express from 'express'
 import Url from '../models/Url.js'
 import { nanoid } from 'nanoid'
 import { rateLimit } from 'express-rate-limit';
+import ClickEvent from '../models/clickEvent.js'
+import { UAParser } from 'ua-parser-js'
 
 const router = express.Router();
 
@@ -144,6 +146,147 @@ router.post('/shorten', createUrlLimiter ,async(req,res)=>{
     }
 })
 
+router.get('/:shortId/analytics', async (req, res) => {
+    try {
+        const { shortId } = req.params;
+
+        const url = await Url.findOne({ shortId });
+
+        if (!url) {
+            return res.status(404).json({
+                error: 'URL not found'
+            });
+        }
+
+        return res.status(200).json({
+            shortId: url.shortId,
+            totalClicks: url.clicks
+        });
+
+    } catch (error) {
+        console.error('Analytics error:', error);
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+});
+
+router.get('/:shortId/analytics/daily', async (req, res) => {
+    try {
+        const { shortId } = req.params;
+
+        // Find the URL
+        const url = await Url.findOne({ shortId });
+
+        if (!url) {
+            return res.status(404).json({
+                error: 'URL not found'
+            });
+        }
+
+        // Summarize click events by day
+        const dailyClicks = await ClickEvent.aggregate([
+            {
+                $match: {
+                    urlId: url._id
+                }
+            },
+            {
+                $group: {
+                    _id: {
+                        $dateToString: {
+                            format: '%Y-%m-%d',
+                            date: '$clickedAt',
+                            timezone: 'UTC'
+                        }
+                    },
+                    clicks: {
+                        $sum: 1
+                    }
+                }
+            },
+            {
+                $sort: {
+                    _id: 1
+                }
+            }
+        ]);
+
+        return res.status(200).json({
+            shortId: url.shortId,
+            dailyClicks
+        });
+
+    } catch (error) {
+        console.error('Daily analytics error:', error);
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+});
+
+router.get('/:shortId/analytics/:type', async (req, res) => {
+    try {
+        const { shortId, type } = req.params;
+
+        // Only allow supported analytics fields
+        const analyticsFields = {
+            browsers: 'browser',
+            devices: 'device',
+            referrers: 'referrer'
+        };
+
+        const field = analyticsFields[type];
+
+        if (!field) {
+            return res.status(400).json({
+                error: 'Invalid analytics type'
+            });
+        }
+
+        const url = await Url.findOne({ shortId });
+
+        if (!url) {
+            return res.status(404).json({
+                error: 'URL not found'
+            });
+        }
+
+        const stats = await ClickEvent.aggregate([
+            {
+                $match: {
+                    urlId: url._id
+                }
+            },
+            {
+                $group: {
+                    _id: `$${field}`,
+                    clicks: { $sum: 1 }
+                }
+            },
+            {
+                $sort: {
+                    clicks: -1
+                }
+            }
+        ]);
+
+        return res.status(200).json({
+            shortId: url.shortId,
+            type,
+            stats
+        });
+
+    } catch (error) {
+        console.error('Analytics error:', error);
+
+        return res.status(500).json({
+            error: 'Internal server error'
+        });
+    }
+});
 
 router.get('/:shortId', async (req, res) => {
     try {
@@ -177,6 +320,42 @@ router.get('/:shortId', async (req, res) => {
             });
         }
 
+        // Extract the referring website
+        let referrer = null;
+        const refererHeader = req.get('referer');
+
+        if (refererHeader) {
+            try {
+                referrer = new URL(refererHeader).hostname;
+            } catch {
+                referrer = null;
+            }
+        }
+
+        const parser = new UAParser(req.headers['user-agent'] || '')
+        const userAgent = parser.getResult()
+
+        const browser = userAgent.browser.name || 'Unknown'
+
+        const device = userAgent.device.type || (
+            userAgent.browser.name || userAgent.os.name
+                ? 'Desktop'
+                : 'Unknown'
+        )
+        
+        // Record the click event
+        try {
+            await ClickEvent.create({
+                urlId: url._id,
+                referrer,
+                browser,
+                device,
+                countryCode: null
+            });
+        } catch (eventError) {
+            console.error('Click event recording failed:', eventError);
+        }
+
         return res.redirect(url.originalUrl);
 
     } catch (error) {
@@ -187,6 +366,7 @@ router.get('/:shortId', async (req, res) => {
         });
     }
 });
+
 
 
 

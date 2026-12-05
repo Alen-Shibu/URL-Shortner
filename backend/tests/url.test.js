@@ -1,9 +1,8 @@
-
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
 import request from 'supertest'
 import mongoose from 'mongoose'
 import { nanoid } from 'nanoid'
-
+import ClickEvent from '../models/clickEvent.js'
 import app from '../app.js'
 import Url from '../models/Url.js'
 
@@ -25,10 +24,10 @@ describe('URL Shortener API', () => {
     })
 
     beforeEach(async () => {
-        // Remove test records before each test.
+        // Remove test records and click events before each test - or else they could ya know prev one will affect this one
         await Url.deleteMany({})
+        await ClickEvent.deleteMany({})
 
-        // Give NanoID a predictable seven-character ID.
         nanoid.mockReset()
         nanoid.mockReturnValue('test123')
     })
@@ -121,7 +120,8 @@ describe('URL Shortener API', () => {
         expect(response.body.error).toBe('URL not found')
     })
 
-    it('increments clicks correctly under concurrent redirects', async () => {
+
+    it('records clicks and click events correctly under concurrent redirects', async () => {
         await Url.create({
             originalUrl: 'https://www.google.com',
             shortId: 'click12',
@@ -139,10 +139,19 @@ describe('URL Shortener API', () => {
 
         expect(responses.every(response => response.status === 302)).toBe(true)
 
+        // Verify aggregate click counter
         const savedUrl = await Url.findOne({ shortId: 'click12' })
 
         expect(savedUrl.clicks).toBe(numberOfRequests)
+
+        // Verify individual click events
+        const eventCount = await ClickEvent.countDocuments({
+            urlId: savedUrl._id
+        })
+
+        expect(eventCount).toBe(numberOfRequests)
     })
+
     it('returns 410 for an expired URL without incrementing clicks', async () => {
     await Url.create({
         originalUrl: 'https://www.google.com',

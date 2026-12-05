@@ -1,9 +1,10 @@
-
 import { useState } from 'react'
 import QRCode from 'react-qr-code'
 import QRCodeGenerator from 'qrcode'
 import axios from 'axios'
 import Loading from './components/Loading'
+import Analytics from './components/Analytics'
+
 
 const API_BASE_URL = import.meta.env.VITE_BACKEND_URL
 
@@ -16,6 +17,7 @@ function App() {
   const [copied, setCopied] = useState(false)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [showAnalytics, setShowAnalytics] = useState(false)
 
   const [theme, setTheme] = useState(
     () => localStorage.getItem('urlshortener-theme') || 'light'
@@ -250,7 +252,12 @@ function App() {
 
           {/* RIGHT COLUMN */}
           <section className="right-column">
-            {result ? (
+              {showAnalytics && result ? (
+                  <Analytics
+                      shortUrl={result.shortUrl}
+                      onBack={() => setShowAnalytics(false)}
+                  />
+              ) : result ? (
               <section className="result-card">
                 <div className="result-heading">
                   <div>
@@ -276,6 +283,12 @@ function App() {
                     {copied ? 'Copied ✓' : 'Copy'}
                   </button>
                 </div>
+                <button
+                    className="analytics-button"
+                    onClick={() => setShowAnalytics(true)}
+                >
+                    View analytics →
+                </button>
 
                 <div className="compression-section">
                   <div className="compression-heading">
