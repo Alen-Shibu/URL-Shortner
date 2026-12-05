@@ -39,22 +39,34 @@ router.post('/shorten',async(req,res)=>{
     }
 })
 
-router.get('/:shortId',async(req,res)=>{
+
+router.get('/:shortId', async (req, res) => {
     try {
-        const {shortId} = req.params;
+        const { shortId } = req.params;
 
-        const url = await Url.findOne({shortId})
-        if(!url) return res.status(404).json({error:"URL not found"})
+        const url = await Url.findOneAndUpdate(
+            { shortId },
+            { $inc: { clicks: 1 } }, // to avoid race condition (multiple users reading same non updated value)
+            { returnDocument: 'after' }
+        );
 
-        url.clicks += 1;
-        await url.save();
+        if (!url) {
+            return res.status(404).json({
+                error: "URL not found"
+            });
+        }
 
-        return res.redirect(url.originalUrl)
+        return res.redirect(url.originalUrl);
+
     } catch (error) {
-        console.log(error)
-        res.status(500).json({message: "Internal server error"})       
+        console.error("Redirect error:", error);
+
+        return res.status(500).json({
+            message: "Internal server error"
+        });
     }
-})
+});
+
 
 
 
