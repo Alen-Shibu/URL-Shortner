@@ -31,7 +31,7 @@ increased latency, indicating that the system had reached a bottleneck.
 
 ---
 
-### Stress Test — 1,000 VUs
+#### Stress Test — 1,000 VUs
 
 | Metric | Result |
 |---|---:|
