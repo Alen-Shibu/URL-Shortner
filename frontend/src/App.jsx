@@ -1,3 +1,4 @@
+
 import QRCode from "react-qr-code"
 import QRCodeGenerator from 'qrcode'
 import axios from 'axios'
@@ -12,15 +13,22 @@ const App = () => {
   const [copied, setCopied] = useState(false)
   const [qrImage, setQrImage] = useState('')
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
 
-  const handleShorten = async() => {
+  const handleShorten = async () => {
     try {
-      if(!url) return;
+      if (!url.trim()) {
+        setError("Please enter a URL")
+        return
+      }
 
       setLoading(true)
+      setError('')
+      setShortUrl('')
+      setQrImage('')
 
-      const res = await axios.post(`${API_BASE_URL}/shorten`,{
-        originalUrl:url
+      const res = await axios.post(`${API_BASE_URL}/shorten`, {
+        originalUrl: url.trim()
       })
 
       const newUrl = res.data.shortUrl
@@ -31,12 +39,15 @@ const App = () => {
       const qr = await QRCodeGenerator.toDataURL(newUrl)
       setQrImage(qr)
 
-    } 
-    catch (error) {
+    } catch (error) {
       console.log(error)
-      alert("Something went wrong")
-    }
-    finally{
+
+      if (error.response?.data?.error) {
+        setError(error.response.data.error)
+      } else {
+        setError("Something went wrong. Please try again.")
+      }
+    } finally {
       setLoading(false)
     }
   }
@@ -44,40 +55,79 @@ const App = () => {
   const handleCopy = () => {
     navigator.clipboard.writeText(shortUrl)
     setCopied(true)
-    setTimeout(()=> setCopied(false),2000)
+    setTimeout(() => setCopied(false), 2000)
   }
 
   return (
     <Loading>
       <div className="min-h-screen flex flex-col items-center justify-center p-6 gap-6">
         <h1 className="text-4xl font-bold mb-6">URL Shortner</h1>
-        <div className="flex flex-col gap-3 w-full max-w-3xl">
-          <input className="input input-success w-full" type="text" placeholder="Enter long URL" value={url} onChange={(e)=> setUrl(e.target.value)}/>
-          <button className="btn btn-primary w-full sm:auto" onClick={handleShorten} disabled={loading}>Shorten</button>
-        </div>
-        {
-          shortUrl && (
-            <div className="flex flex-col gap-3 w-full max-w-3xl text-center items-center">
-              <p className="font-medium mb-2">Your Shortened URL: </p>
-              <a target="_blank" className="link link-primary break-all" href={shortUrl}>{shortUrl}</a>
-              <button onClick={handleCopy} className={`btn w-full mt-2 ${copied ? "btn-success" : "btn-secondary"}`}>
-                {copied ? "Copied!" : "Copy"}
-              </button>
 
-              <div className="bg-white p-4 rounded-lg mt-6 shadow flex flex-col items-center">
-                <p className="mb-2 text-center font-semibold text-gray-800">Scan QR Code: </p>
-                <QRCode value={shortUrl} size={180} />
-              </div>
-              {
-                qrImage && (
-                  <a href={qrImage} download='qr-code.png' className="btn btn-accent mt-3 w-full">
-                    Download QR Code!
-                  </a>
-                )
-              }
+        <div className="flex flex-col gap-3 w-full max-w-3xl">
+          <input
+            className={`input w-full ${error ? 'input-error' : 'input-success'}`}
+            type="text"
+            placeholder="Enter long URL"
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value)
+              setError('')
+            }}
+          />
+
+          {error && (
+            <p className="text-error text-sm">
+              {error}
+            </p>
+          )}
+
+          <button
+            className="btn btn-primary w-full"
+            onClick={handleShorten}
+            disabled={loading}
+          >
+            {loading ? "Shortening..." : "Shorten"}
+          </button>
+        </div>
+
+        {shortUrl && (
+          <div className="flex flex-col gap-3 w-full max-w-3xl text-center items-center">
+            <p className="font-medium mb-2">Your Shortened URL:</p>
+
+            <a
+              target="_blank"
+              rel="noreferrer"
+              className="link link-primary break-all"
+              href={shortUrl}
+            >
+              {shortUrl}
+            </a>
+
+            <button
+              onClick={handleCopy}
+              className={`btn w-full mt-2 ${copied ? "btn-success" : "btn-secondary"}`}
+            >
+              {copied ? "Copied!" : "Copy"}
+            </button>
+
+            <div className="bg-white p-4 rounded-lg mt-6 shadow flex flex-col items-center">
+              <p className="mb-2 text-center font-semibold text-gray-800">
+                Scan QR Code:
+              </p>
+              <QRCode value={shortUrl} size={180} />
             </div>
-          )
-        }
+
+            {qrImage && (
+              <a
+                href={qrImage}
+                download="qr-code.png"
+                className="btn btn-accent mt-3 w-full"
+              >
+                Download QR Code!
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </Loading>
   )

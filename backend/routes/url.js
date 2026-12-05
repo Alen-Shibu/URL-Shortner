@@ -9,10 +9,20 @@ router.post('/shorten',async(req,res)=>{
         const {originalUrl} = req.body;
         if(!originalUrl) return res.status(400).json({error: 'Please provide a URL'})
 
+       let parsedUrl;
+
         try {
-            new URL(originalUrl)
+            parsedUrl = new URL(originalUrl);
         } catch (error) {
-            return res.status(400).json({error:"Invalid URL"})
+            return res.status(400).json({
+                error: "Please enter a valid URL"
+            });
+        }
+
+        if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
+            return res.status(400).json({
+                error: "Please enter a valid HTTP or HTTPS URL"
+            });
         }
 
         let url;
