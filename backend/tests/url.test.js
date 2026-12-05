@@ -143,4 +143,37 @@ describe('URL Shortener API', () => {
 
         expect(savedUrl.clicks).toBe(numberOfRequests)
     })
+    it('returns 410 for an expired URL without incrementing clicks', async () => {
+    await Url.create({
+        originalUrl: 'https://www.google.com',
+        shortId: 'expired1',
+        clicks: 0,
+        expiresAt: new Date(Date.now() - 1000)
+    });
+
+    const response = await request(app).get('/expired1');
+
+    expect(response.status).toBe(410);
+    expect(response.body.error).toBe('This short link has expired');
+
+    const savedUrl = await Url.findOne({ shortId: 'expired1' });
+    expect(savedUrl.clicks).toBe(0);
+});
+
+it('redirects successfully when the URL has not expired', async () => {
+    await Url.create({
+        originalUrl: 'https://www.google.com',
+        shortId: 'future1',
+        clicks: 0,
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000)
+    });
+
+    const response = await request(app).get('/future1');
+
+    expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('https://www.google.com');
+
+    const savedUrl = await Url.findOne({ shortId: 'future1' });
+    expect(savedUrl.clicks).toBe(1);
+});
 })

@@ -19,8 +19,26 @@ const createUrlLimiter = rateLimit({
 
 router.post('/shorten', createUrlLimiter ,async(req,res)=>{
     try {
-        const { originalUrl, customAlias } = req.body;
+        const { originalUrl, customAlias, expiresAt  } = req.body;
         if(!originalUrl) return res.status(400).json({error: 'Please provide a URL'})
+
+        let expirationDate = null;
+
+        if (expiresAt !== undefined && expiresAt !== null && expiresAt !== '') {
+            expirationDate = new Date(expiresAt);
+
+            if (Number.isNaN(expirationDate.getTime())) {
+                return res.status(400).json({
+                    error: "Invalid expiration date"
+                });
+            }
+
+            if (expirationDate <= new Date()) {
+                return res.status(400).json({
+                    error: "You really wanna make the link expire in the past?"
+                });
+            }
+        }
 
         let alias;
 
@@ -74,7 +92,8 @@ router.post('/shorten', createUrlLimiter ,async(req,res)=>{
             try {
                 url = await Url.create({
                     originalUrl,
-                    shortId: alias
+                    shortId: alias,
+                    expiresAt: expirationDate
                 });
             } catch (error) {
                 if (error.code === 11000) {
@@ -93,7 +112,8 @@ router.post('/shorten', createUrlLimiter ,async(req,res)=>{
                 try {
                     url = await Url.create({
                         originalUrl,
-                        shortId
+                        shortId,
+                        expiresAt: expirationDate
                     });
 
                     break;
@@ -128,14 +148,30 @@ router.post('/shorten', createUrlLimiter ,async(req,res)=>{
 router.get('/:shortId', async (req, res) => {
     try {
         const { shortId } = req.params;
+        const now = new Date();
 
         const url = await Url.findOneAndUpdate(
-            { shortId },
-            { $inc: { clicks: 1 } }, // to avoid race condition (multiple users reading same non updated value)
+            {
+                shortId,
+                $or: [
+                    { expiresAt: null },
+                    { expiresAt: { $exists: false } },
+                    { expiresAt: { $gt: now } }
+                ]
+            },
+            { $inc: { clicks: 1 } },
             { returnDocument: 'after' }
         );
 
         if (!url) {
+            const existingUrl = await Url.findOne({ shortId });
+
+            if (existingUrl) {
+                return res.status(410).json({
+                    error: "This short link has expired"
+                });
+            }
+
             return res.status(404).json({
                 error: "URL not found"
             });

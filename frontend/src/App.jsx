@@ -10,6 +10,7 @@ const API_BASE_URL = import.meta.env.VITE_BACKEND_URL
 function App() {
   const [url, setUrl] = useState('')
   const [customAlias, setCustomAlias] = useState('')
+  const [expiration, setExpiration] = useState('never')
   const [result, setResult] = useState(null)
   const [qrImage, setQrImage] = useState('')
   const [copied, setCopied] = useState(false)
@@ -34,6 +35,7 @@ function App() {
       return
     }
 
+
     try {
       setLoading(true)
       setError('')
@@ -47,6 +49,14 @@ function App() {
 
       if (customAlias.trim()) {
         requestBody.customAlias = customAlias.trim()
+      }
+
+      if (expiration === '1h') {
+        requestBody.expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString()
+      } else if (expiration === '24h') {
+        requestBody.expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
+      } else if (expiration === '7d') {
+        requestBody.expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString()
       }
 
       const response = await axios.post(
@@ -194,6 +204,27 @@ function App() {
                 <p className="input-hint">
                   3–30 characters. Letters, numbers, hyphens and underscores.
                 </p>
+
+                <label htmlFor="expiration">
+                  Link expiration
+                </label>
+
+                <select
+                  id="expiration"
+                  className="form-input"
+                  value={expiration}
+                  onChange={(e) => {
+                    setExpiration(e.target.value)
+                    setError('')
+                    setResult(null)
+                    setQrImage('')
+                  }}
+                >
+                  <option value="never">Never expires</option>
+                  <option value="1h">After 1 hour</option>
+                  <option value="24h">After 24 hours</option>
+                  <option value="7d">After 7 days</option>
+                </select>
 
                 {error && (
                   <p className="error-message" role="alert">

@@ -679,3 +679,23 @@ button {
     overflow: hidden;
   }
 }
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  overflow-y: auto !important;
+}
+
+.app-shell {
+  min-height: 100vh;
+  height: auto !important;
+}
+
+.main-content {
+  height: auto;
+  overflow: visible;
+}
