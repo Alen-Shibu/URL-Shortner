@@ -15,18 +15,34 @@ router.post('/shorten',async(req,res)=>{
             return res.status(400).json({error:"Invalid URL"})
         }
 
-        let shortId;
-        let exists = true;
+        let url;
 
-        while(exists){
-            shortId = nanoid(5);
-            exists = await Url.findOne({shortId})
+        for (let attempt = 0; attempt < 5; attempt++) {
+            const shortId = nanoid(7);
+
+            try {
+                url = await Url.create({
+                    originalUrl,
+                    shortId
+                });
+
+                break;
+
+            } catch (error) {
+                // Retry only if the shortId already exists
+                if (error.code === 11000 && error.keyPattern?.shortId) {
+                    continue;
+                }
+
+                throw error;
+            }
         }
 
-        const url = await Url.create({
-            originalUrl,
-            shortId
-        })
+        if (!url) {
+            return res.status(503).json({
+                error: "Could not generate a unique short ID. Please try again."
+            });
+        }
 
         res.status(200).json({
             shortId: url.shortId,
