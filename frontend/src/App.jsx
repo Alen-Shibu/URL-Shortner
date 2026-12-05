@@ -9,6 +9,7 @@ const API_BASE_URL = import.meta.env.VITE_BACKEND_URL
 
 const App = () => {
   const [url, setUrl] = useState('')
+  const [customAlias, setCustomAlias] = useState('')
   const [shortUrl, setShortUrl] = useState('')
   const [copied, setCopied] = useState(false)
   const [qrImage, setQrImage] = useState('')
@@ -27,9 +28,15 @@ const App = () => {
       setShortUrl('')
       setQrImage('')
 
-      const res = await axios.post(`${API_BASE_URL}/shorten`, {
+      const requestBody = {
         originalUrl: url.trim()
-      })
+      }
+
+      if (customAlias.trim()) {
+        requestBody.customAlias = customAlias.trim()
+      }
+
+      const res = await axios.post(`${API_BASE_URL}/shorten`, requestBody)
 
       const newUrl = res.data.shortUrl
 
@@ -63,6 +70,7 @@ const App = () => {
       <div className="min-h-screen flex flex-col items-center justify-center p-6 gap-6">
         <h1 className="text-4xl font-bold mb-6">URL Shortner</h1>
 
+
         <div className="flex flex-col gap-3 w-full max-w-3xl">
           <input
             className={`input w-full ${error ? 'input-error' : 'input-success'}`}
@@ -74,6 +82,21 @@ const App = () => {
               setError('')
             }}
           />
+
+          <input
+            className="input w-full"
+            type="text"
+            placeholder="Custom alias (optional)"
+            value={customAlias}
+            onChange={(e) => {
+              setCustomAlias(e.target.value)
+              setError('')
+            }}
+          />
+
+          <p className="text-sm opacity-60">
+            3–30 characters. Letters, numbers, hyphens and underscores.
+          </p>
 
           {error && (
             <p className="text-error text-sm">
@@ -89,6 +112,7 @@ const App = () => {
             {loading ? "Shortening..." : "Shorten"}
           </button>
         </div>
+
 
         {shortUrl && (
           <div className="flex flex-col gap-3 w-full max-w-3xl text-center items-center">
