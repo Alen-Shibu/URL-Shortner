@@ -1,0 +1,146 @@
+
+import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest'
+import request from 'supertest'
+import mongoose from 'mongoose'
+import { nanoid } from 'nanoid'
+
+import app from '../app.js'
+import Url from '../models/Url.js'
+
+// Mock NanoID so we can deliberately test ID collisions.
+vi.mock('nanoid', () => ({
+    nanoid: vi.fn()
+}))
+
+describe('URL Shortener API', () => {
+
+    beforeAll(async () => {
+        const testUri = process.env.MONGO_TEST_URI
+
+        if (!testUri || !testUri.includes('/urlshortener_test')) {
+            throw new Error('MONGO_TEST_URI must point to urlshortener_test')
+        }
+
+        await mongoose.connect(testUri)
+    })
+
+    beforeEach(async () => {
+        // Remove test records before each test.
+        await Url.deleteMany({})
+
+        // Give NanoID a predictable seven-character ID.
+        nanoid.mockReset()
+        nanoid.mockReturnValue('test123')
+    })
+
+    afterAll(async () => {
+        await mongoose.disconnect()
+    })
+
+    it('creates a short URL from a valid URL', async () => {
+        const response = await request(app)
+            .post('/shorten')
+            .send({ originalUrl: 'https://www.google.com' })
+
+        expect(response.status).toBe(200)
+        expect(response.body.shortId).toBe('test123')
+        expect(response.body.shortUrl).toBe(
+            `${process.env.BASE_URL}/test123`
+        )
+
+        const savedUrl = await Url.findOne({ shortId: 'test123' })
+        expect(savedUrl.originalUrl).toBe('https://www.google.com')
+    })
+
+    it('rejects a request without a URL', async () => {
+        const response = await request(app)
+            .post('/shorten')
+            .send({})
+
+        expect(response.status).toBe(400)
+        expect(response.body.error).toBe('Please provide a URL')
+    })
+
+    it('rejects a malformed URL', async () => {
+        const response = await request(app)
+            .post('/shorten')
+            .send({ originalUrl: 'not-a-valid-url' })
+
+        expect(response.status).toBe(400)
+        expect(response.body.error).toBe('Please enter a valid URL')
+    })
+
+    it('rejects protocols other than HTTP and HTTPS', async () => {
+        const response = await request(app)
+            .post('/shorten')
+            .send({ originalUrl: 'ftp://example.com' })
+
+        expect(response.status).toBe(400)
+        expect(response.body.error).toBe(
+            'Please enter a valid HTTP or HTTPS URL'
+        )
+    })
+
+    it('retries when a generated short ID already exists', async () => {
+        await Url.create({
+            originalUrl: 'https://existing.com',
+            shortId: 'collide'
+        })
+
+        nanoid
+            .mockReturnValueOnce('collide')
+            .mockReturnValueOnce('freshid')
+
+        const response = await request(app)
+            .post('/shorten')
+            .send({ originalUrl: 'https://newsite.com' })
+
+        expect(response.status).toBe(200)
+        expect(response.body.shortId).toBe('freshid')
+
+        const savedUrl = await Url.findOne({ shortId: 'freshid' })
+        expect(savedUrl.originalUrl).toBe('https://newsite.com')
+    })
+
+    it('redirects to the original URL', async () => {
+        await Url.create({
+            originalUrl: 'https://www.google.com',
+            shortId: 'click12'
+        })
+
+        const response = await request(app).get('/click12')
+
+        expect(response.status).toBe(302)
+        expect(response.headers.location).toBe('https://www.google.com')
+    })
+
+    it('returns 404 for a nonexistent short ID', async () => {
+        const response = await request(app).get('/unknown')
+
+        expect(response.status).toBe(404)
+        expect(response.body.error).toBe('URL not found')
+    })
+
+    it('increments clicks correctly under concurrent redirects', async () => {
+        await Url.create({
+            originalUrl: 'https://www.google.com',
+            shortId: 'click12',
+            clicks: 0
+        })
+
+        const numberOfRequests = 20
+
+        const responses = await Promise.all(
+            Array.from(
+                { length: numberOfRequests },
+                () => request(app).get('/click12')
+            )
+        )
+
+        expect(responses.every(response => response.status === 302)).toBe(true)
+
+        const savedUrl = await Url.findOne({ shortId: 'click12' })
+
+        expect(savedUrl.clicks).toBe(numberOfRequests)
+    })
+})
