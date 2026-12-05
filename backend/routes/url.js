@@ -1,10 +1,23 @@
 import express from 'express'
 import Url from '../models/Url.js'
 import { nanoid } from 'nanoid'
+import { rateLimit } from 'express-rate-limit';
 
 const router = express.Router();
 
-router.post('/shorten',async(req,res)=>{
+const createUrlLimiter = rateLimit({
+    windowMs: 60 * 1000, // 1 minute
+    limit: 10,
+
+    standardHeaders: true,
+    legacyHeaders: false,
+
+    message: {
+        error: "You've created too many short links. Please wait a minute before trying again."
+    }
+});
+
+router.post('/shorten', createUrlLimiter ,async(req,res)=>{
     try {
         const {originalUrl} = req.body;
         if(!originalUrl) return res.status(400).json({error: 'Please provide a URL'})
