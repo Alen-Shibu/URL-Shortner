@@ -60,7 +60,6 @@ describe('URL Shortener API', () => {
     })
 
     beforeEach(async () => {
-        // Remove test records and click events before each test - or else they could ya know prev one will affect this one
         await Url.deleteMany({})
         await ClickEvent.deleteMany({})
         redisMock.status = 'ready'
@@ -249,7 +248,6 @@ describe('URL Shortener API', () => {
 
         expect(responses.every(response => response.status === 302)).toBe(true)
 
-        // Verify aggregate click counter
         const savedUrl = await Url.findOne({ shortId: 'click12' })
 
         expect(savedUrl.clicks).toBe(numberOfRequests)

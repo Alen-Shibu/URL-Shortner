@@ -65,12 +65,4 @@ the redirect count.
 - `k6/redirect_benchmark.js` measures repeated 302 responses. The stress,
   endurance, and spike scripts are separate manual workloads.
 
-## Interview topics to practice
 
-- Why the redirect cache does not replace MongoDB as the source of truth.
-- Why the click counter is updated synchronously while detailed click events
-  are processed asynchronously.
-- How `eventId` and the unique index make worker retries idempotent.
-- Why cache hits still write to MongoDB to keep click counts accurate.
-- Why benchmark comparisons keep BullMQ enabled in both cache modes.
-- How MongoDB conditional updates avoid redirecting expired or inactive links.

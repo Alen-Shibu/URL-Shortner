@@ -75,7 +75,6 @@ router.get('/:shortId/analytics/daily', async (req, res) => {
     try {
         const { shortId } = req.params;
 
-        // Find the URL
         const url = await Url.findOne({ shortId });
 
         if (!url) {
@@ -84,7 +83,6 @@ router.get('/:shortId/analytics/daily', async (req, res) => {
             });
         }
 
-        // Summarize click events by day
         const dailyClicks = await ClickEvent.aggregate([
             {
                 $match: {
@@ -130,7 +128,6 @@ router.get('/:shortId/analytics/:type', async (req, res) => {
     try {
         const { shortId, type } = req.params;
 
-        // Only allow supported analytics fields
         const analyticsFields = {
             browsers: 'browser',
             devices: 'device',
@@ -274,7 +271,6 @@ router.get('/:shortId', async (req, res) => {
             await cacheUrl(shortId, url, url.expiresAt)
         }
 
-        // Extract the referring website
         let referrer = null;
         const refererHeader = req.get('referer');
 
