@@ -3,6 +3,9 @@ import { logger, safeErrorFields } from '../utils/logger.js';
 
 const KEY_PREFIX = 'url:v1:';
 const VERSION_TTL_SECONDS = 86400;
+// Allows controlled cache-off benchmarks while keeping the shared Redis
+// connection (and BullMQ analytics queue) available.
+const cacheEnabled = process.env.REDIRECT_CACHE_ENABLED !== 'false';
 let cacheReady = redisClient?.status === 'ready';
 let readyWork = Promise.resolve();
 
@@ -41,6 +44,7 @@ async function getReadyClient() {
 }
 
 export async function getCachedUrl(shortId) {
+    if (!cacheEnabled) return { available: false, value: null };
     const client = await getReadyClient();
     if (!client) return { available: false, value: null };
 
@@ -61,6 +65,7 @@ export async function getCachedUrl(shortId) {
 }
 
 export async function cacheUrl(shortId, url, expiresAt = null) {
+    if (!cacheEnabled) return false;
     const client = await getReadyClient();
     if (!client) return false;
 

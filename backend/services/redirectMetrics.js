@@ -1,4 +1,5 @@
 import { redisClient } from '../config/redis.js';
+import { getClickAnalyticsQueueMetrics } from '../queues/clickAnalyticsQueue.js';
 
 const METRICS_KEY = 'metrics:v1:application';
 const latencyBounds = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
@@ -131,8 +132,11 @@ async function readMetrics() {
     return { values: localMetrics, source: 'memory' };
 }
 
-export async function getApplicationMetrics() {
+export async function getApplicationMetrics({ queueSince = null } = {}) {
     const { values, source } = await readMetrics();
+    const clickAnalyticsQueue = process.env.ENABLE_BENCHMARK_QUEUE_METRICS === 'true'
+        ? await getClickAnalyticsQueueMetrics({ since: queueSince })
+        : { available: false, enabled: false };
     const cacheHits = readMetric(values, 'cacheHits');
     const cacheMisses = readMetric(values, 'cacheMisses');
     const cacheLookups = cacheHits + cacheMisses;
@@ -141,6 +145,7 @@ export async function getApplicationMetrics() {
 
     return {
         source,
+        clickAnalyticsQueue,
         redirectAttempts: readMetric(values, 'redirectAttempts'),
         totalRedirects: readMetric(values, 'successfulRedirects'),
         successfulRedirects: readMetric(values, 'successfulRedirects'),

@@ -66,7 +66,11 @@ app.get('/health/ready', (req, res) => {
 })
 
 app.get('/metrics', async (req, res) => {
-    return res.status(200).json(await getApplicationMetrics())
+    const requestedSince = Number(req.query.since)
+    const queueSince = Number.isSafeInteger(requestedSince) && requestedSince > 0
+        ? requestedSince
+        : null
+    return res.status(200).json(await getApplicationMetrics({ queueSince }))
 })
 
 app.use('/', urlRoutes)

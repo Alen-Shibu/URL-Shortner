@@ -27,6 +27,8 @@ services:
       FRONTEND_URL: ${FRONTEND_URL:-http://localhost:8080}
       REDIS_URL: ${REDIS_URL:?Set REDIS_URL in the root .env file using redis as the hostname}
       REDIS_CACHE_TTL_SECONDS: ${REDIS_CACHE_TTL_SECONDS:-300}
+      REDIRECT_CACHE_ENABLED: ${REDIRECT_CACHE_ENABLED:-true}
+      ENABLE_BENCHMARK_QUEUE_METRICS: ${ENABLE_BENCHMARK_QUEUE_METRICS:-false}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "${BACKEND_PORT:-5000}:5000"

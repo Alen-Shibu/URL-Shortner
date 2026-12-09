@@ -199,6 +199,8 @@ The root `.env.example` is for Compose; `backend/.env.example` and
 | `FRONTEND_URL` | Backend | Comma-separated allowed frontend origins for CORS. |
 | `REDIS_URL` | Backend | Redis connection URL. Compose uses host `redis`; it can include a password. |
 | `REDIS_CACHE_TTL_SECONDS` | Backend | Maximum redirect-cache TTL; defaults to `300`. |
+| `REDIRECT_CACHE_ENABLED` | Backend | Set to `false` to bypass only the redirect destination cache for controlled comparisons; defaults to `true`. |
+| `ENABLE_BENCHMARK_QUEUE_METRICS` | Backend | Set to `true` to include BullMQ backlog and retained-job persistence timing in `/metrics`; defaults to `false`. |
 | `LOG_LEVEL` | Backend | `debug`, `info`, `warn`, or `error`; defaults to `debug` locally and `info` in production. |
 | `MONGO_ROOT_USERNAME`, `MONGO_ROOT_PASSWORD` | Compose | Local MongoDB container credentials. Change the example password. |
 | `REDIS_PASSWORD` | Compose | Local Redis container password. Change the example password. |
@@ -290,3 +292,152 @@ behavior in the route tests is mocked, so a live Redis server is not required.
 cd backend
 npm test
 ```
+
+## Performance Testing (Phase 7, V2)
+
+The V1 measurements above remain historical results. V2 uses separate
+redirect-only k6 scripts and an isolated Docker Compose project. No V2 results
+have been recorded yet; see docs/performance-report-v2.md. Do not benchmark
+against the hosted database in backend/.env or any public URL.
+
+### Start the isolated benchmark stack
+
+Requirements: Docker Desktop with its Linux container engine running, k6, and
+Node.js 22. The project name below keeps its MongoDB and Redis volumes separate
+from other Compose projects.
+
+1. Copy .env.performance.example to .env.performance. Keep the MongoDB host as
+   mongo and Redis host as redis. The sample passwords are for local testing.
+2. Start the services:
+
+```powershell
+Copy-Item .env.performance.example .env.performance
+docker compose --env-file .env.performance -p urlshortener-perf-v2 up --build -d
+```
+
+3. Once the readiness endpoint responds, create one URL in this isolated
+   database and save its short ID:
+
+```powershell
+Invoke-RestMethod http://localhost:5000/health/ready
+$created = Invoke-RestMethod -Method Post -Uri http://localhost:5000/shorten -ContentType 'application/json' -Body '{"originalUrl":"https://example.com/performance-test"}'
+$env:SHORT_ID = $created.shortId
+$env:BASE_URL = 'http://localhost:5000'
+```
+
+Create the URL only once. Every k6 iteration reuses it. The URL creation rate
+limiter is not applied to GET /:shortId.
+
+### Run steady redirect benchmarks
+
+Prime the short URL before a cache-on run. curl.exe does not follow redirects:
+
+```powershell
+curl.exe --silent --output NUL --write-out "%{http_code}`n" "$env:BASE_URL/$env:SHORT_ID"
+```
+
+Run each VU level separately for 60 seconds. The script disables redirect
+following and checks that every response is HTTP 302. k6 reports request count,
+throughput, average, median, p90, p95, p99 latency and check/error rate. To
+keep metrics polling out of the measured k6 request total, separately capture
+GET /metrics immediately before and after the run and calculate counter deltas.
+For example, save the first snapshot in PowerShell, run k6, then calculate the
+run's deltas from the second snapshot:
+
+```powershell
+$benchmarkSince = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+$metricsUrl = "$env:BASE_URL/metrics?since=$benchmarkSince"
+$before = Invoke-RestMethod $metricsUrl
+# Run one k6 command here.
+$after = Invoke-RestMethod $metricsUrl
+$runHits = $after.cacheHits - $before.cacheHits
+$runMisses = $after.cacheMisses - $before.cacheMisses
+[pscustomobject]@{
+  Redirects = $after.successfulRedirects - $before.successfulRedirects
+  FailedRedirects = $after.failedRedirects - $before.failedRedirects
+  CacheHits = $after.cacheHits - $before.cacheHits
+  CacheMisses = $after.cacheMisses - $before.cacheMisses
+  CacheHitRatio = if (($runHits + $runMisses) -gt 0) { $runHits / ($runHits + $runMisses) } else { $null }
+  QueueEnqueued = $after.analyticsEnqueued - $before.analyticsEnqueued
+  QueueProcessed = $after.analyticsJobsProcessed - $before.analyticsJobsProcessed
+  QueueFailures = $after.analyticsJobFailures - $before.analyticsJobFailures
+  QueueBacklog = $after.clickAnalyticsQueue
+}
+```
+
+```powershell
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=10 -e DURATION=60s k6/redirect_benchmark.js
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=25 -e DURATION=60s k6/redirect_benchmark.js
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=50 -e DURATION=60s k6/redirect_benchmark.js
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=100 -e DURATION=60s k6/redirect_benchmark.js
+```
+
+For one cache-miss sample, first delete only that test URL's cache key from the
+isolated Redis container while cache is enabled, then run one iteration. The
+password is read from the dedicated benchmark env file and passed only to the
+isolated Redis CLI:
+
+```powershell
+$perfRedisPassword = (Select-String '^REDIS_PASSWORD=' .env.performance).Line.Split('=', 2)[1]
+docker compose --env-file .env.performance -p urlshortener-perf-v2 exec -e REDISCLI_AUTH=$perfRedisPassword redis redis-cli DEL "url:v1:$env:SHORT_ID"
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=1 -e ITERATIONS=1 k6/redirect_benchmark.js
+```
+
+Repeat the same commands once with Redis destination caching bypassed and once
+with it enabled. Edit REDIRECT_CACHE_ENABLED in .env.performance to false,
+recreate only the benchmark backend, and run the commands. Set it back to true,
+recreate the backend, prime the URL, and repeat. Redis stays on for BullMQ in
+both modes:
+
+```powershell
+docker compose --env-file .env.performance -p urlshortener-perf-v2 up -d --force-recreate backend
+```
+
+For cache-bypass runs no warmup is needed; every redirect checks MongoDB for
+the destination. With caching enabled, repeated redirects to one ID quickly
+become cache hits, so a single first-request sample is not a sustained
+cache-miss workload.
+
+### BullMQ and analytics checks
+
+`GET /metrics?since=UnixMilliseconds` reports application counters, plus
+current BullMQ waiting, active, delayed, failed and completed counts. Capture it immediately before and after
+the run and calculate counter deltas. It reports enqueue to event-persistence
+time for completed jobs enqueued since that timestamp. Divide enqueued and
+processed deltas by the timed duration for queue submission and processing
+throughput. Timing is BullMQ timestamp
+through worker completion, including queue wait and persistence, sampled from
+up to the latest 1,000 completed jobs. Wait for backlog to return to zero before
+comparing runs. Verify analytics in the isolated MongoDB database using the
+existing analytics endpoints and record its event count with the k6 output.
+
+To capture MongoDB operation-counter deltas, inspect serverStatus().opcounters
+inside the isolated Mongo container before and after each run. Cache-on
+redirects still perform one atomic URL click-counter update per success; after
+warmup, caching should reduce destination document reads, not this required
+counter update. The report explains how to distinguish measured results from
+observations.
+
+### Manual stress run
+
+This command is intentionally not run automatically. It ramps through 10, 25,
+50, 100, and 500 VUs (30 seconds at each stage, then ramps down). Monitor host
+CPU/memory and queue backlog, and stop if error rate or latency rises sharply.
+Configured VUs do not prove the application can sustain that load.
+
+```powershell
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e MAX_VUS=500 -e STAGE_DURATION=30s k6/stress_test.js
+```
+
+For a cautious first run, use MAX_VUS=100 and STAGE_DURATION=10s. Endurance and
+spike tests are also available as separate manual scripts:
+
+```powershell
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e VUS=50 -e DURATION=10m k6/endurance_test.js
+k6 run -e BASE_URL=$env:BASE_URL -e SHORT_ID=$env:SHORT_ID -e LOW_VUS=10 -e PEAK_VUS=100 -e RAMP_DURATION=10s -e HOLD_DURATION=30s k6/spike_test.js
+```
+
+Record OS/build, CPU, RAM, Docker Engine, actual MongoDB/Redis versions,
+commands and output in docs/performance-report-v2.md.
+Run each cache-on/cache-bypass steady pair at least three times under the same
+conditions. Never fill report tables with estimates or fabricated results.
