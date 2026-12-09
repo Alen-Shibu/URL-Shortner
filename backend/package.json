@@ -13,10 +13,13 @@
   "license": "ISC",
   "description": "A simple URL shortner",
   "dependencies": {
+    "bullmq": "^6.7.13",
     "cors": "^2.8.6",
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "express-rate-limit": "^8.7.5",
+    "helmet": "^9.0.0",
+    "ioredis": "^6.1.1",
     "mongoose": "^9.9.1",
     "nanoid": "^6.0.1",
     "ua-parser-js": "^2.0.10"

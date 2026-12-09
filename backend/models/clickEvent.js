@@ -2,6 +2,11 @@
 import mongoose from 'mongoose'
 
 const clickEventSchema = new mongoose.Schema({
+    eventId: {
+        type: String,
+        unique: true,
+        sparse: true
+    },
     urlId: {
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Url',

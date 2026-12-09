@@ -1,0 +1,115 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mongodb:
+        image: mongo:8.0
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.adminCommand({ping:1}).ok'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      BASE_URL: http://localhost:5000
+      MONGO_TEST_URI: mongodb://localhost:27017/urlshortener_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+        working-directory: backend
+      - run: npm test
+        working-directory: backend
+      - name: Check backend entry point syntax
+        run: node --check server.js
+        working-directory: backend
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+
+  containers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Compose configuration
+        env:
+          MONGO_ROOT_USERNAME: ci
+          MONGO_ROOT_PASSWORD: ci-placeholder-password
+          MONGO_URI: mongodb://ci:ci-placeholder-password@mongo:27017/urlshortener?authSource=admin
+          REDIS_PASSWORD: ci-placeholder-password
+          REDIS_URL: redis://:ci-placeholder-password@redis:6379
+          BASE_URL: http://localhost:18080
+          FRONTEND_URL: http://localhost:18080
+          FRONTEND_PORT: 18080
+          BACKEND_PORT: 15000
+        run: docker compose config --quiet
+      - name: Build and smoke test the Compose stack
+        env:
+          MONGO_ROOT_USERNAME: ci
+          MONGO_ROOT_PASSWORD: ci-placeholder-password
+          MONGO_URI: mongodb://ci:ci-placeholder-password@mongo:27017/urlshortener?authSource=admin
+          REDIS_PASSWORD: ci-placeholder-password
+          REDIS_URL: redis://:ci-placeholder-password@redis:6379
+          BASE_URL: http://localhost:18080
+          FRONTEND_URL: http://localhost:18080
+          FRONTEND_PORT: 18080
+          BACKEND_PORT: 15000
+        run: |
+          docker compose up --build --detach --wait
+          curl --fail --silent http://localhost:15000/health/ready
+          curl --fail --silent http://localhost:18080/health
+          result=$(curl --fail --silent --show-error -X POST http://localhost:18080/api/shorten -H 'Content-Type: application/json' -d '{"originalUrl":"https://example.com/phase6-smoke"}')
+          short_id=$(printf '%s' "$result" | jq -r '.shortId')
+          test -n "$short_id" && test "$short_id" != null
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://localhost:18080/$short_id")
+          test "$status" = 302
+          for attempt in $(seq 1 20); do
+            analytics=$(curl --fail --silent "http://localhost:18080/api/$short_id/analytics/browsers")
+            if printf '%s' "$analytics" | jq -e '.stats | length > 0' >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          echo 'Click analytics worker did not persist the smoke-test event in time.'
+          exit 1
+      - name: Stop Compose stack
+        if: always()
+        env:
+          MONGO_ROOT_USERNAME: ci
+          MONGO_ROOT_PASSWORD: ci-placeholder-password
+          MONGO_URI: mongodb://ci:ci-placeholder-password@mongo:27017/urlshortener?authSource=admin
+          REDIS_PASSWORD: ci-placeholder-password
+          REDIS_URL: redis://:ci-placeholder-password@redis:6379
+          BASE_URL: http://localhost:18080
+          FRONTEND_URL: http://localhost:18080
+          FRONTEND_PORT: 18080
+          BACKEND_PORT: 15000
+        run: docker compose down --volumes
