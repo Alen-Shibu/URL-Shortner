@@ -3,6 +3,7 @@ import request from 'supertest'
 import mongoose from 'mongoose'
 import { nanoid } from 'nanoid'
 import ClickEvent from '../models/clickEvent.js'
+import { isSafeTestDatabaseUri } from './testDatabase.js'
 
 const redisMock = vi.hoisted(() => ({
     status: 'ready',
@@ -52,8 +53,8 @@ describe('URL Shortener API', () => {
     beforeAll(async () => {
         const testUri = process.env.MONGO_TEST_URI
 
-        if (!testUri || !testUri.includes('/urlshortener_test')) {
-            throw new Error('MONGO_TEST_URI must point to urlshortener_test')
+        if (!isSafeTestDatabaseUri(testUri)) {
+            throw new Error('MONGO_TEST_URI must point to local MongoDB database urlshortener_test')
         }
 
         await mongoose.connect(testUri)

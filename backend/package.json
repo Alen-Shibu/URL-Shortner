@@ -11,7 +11,7 @@
   "keywords": [],
   "author": "Alen Shibu",
   "license": "ISC",
-  "description": "A simple URL shortner",
+  "description": "URL redirection platform with Redis caching and asynchronous click analytics",
   "dependencies": {
     "bullmq": "^6.7.13",
     "cors": "^2.8.6",
