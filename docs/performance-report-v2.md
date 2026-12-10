@@ -1,70 +1,75 @@
-# Phase 7 Performance Benchmark Report (V2)
+# URL Redirection Platform Performance Benchmark V2
 
-## Status
+## Environment and isolation
 
-**No V2 benchmark results have been measured yet.** This report contains environment checks and the reproducible method only. Run the commands in the README against the isolated Docker stack, then add the actual k6 output and metrics to the result tables below. V1 results are preserved in the README and are not V2 measurements.
-
-## Environment
-
-| Item | Observed / required |
+| Item | Measured / verified |
 |---|---|
-| OS and host hardware | Windows 10.0.26300 x64; Intel Core i5-12450HX; 12 logical processors; 11.7 GiB memory visible to Node.js. |
-| Node.js / npm | Node v22.15.1; npm 10.9.2 |
-| k6 | v2.2.0 (Windows amd64) |
-| Docker | Client v29.7.2; engine unavailable because the Docker Desktop Linux engine pipe was not present. |
-| MongoDB / Redis versions | Not running locally, therefore not measured. Compose specifies MongoDB 8.0 and Redis 7 Alpine; actual image versions must be recorded after starting the isolated stack. |
-| Existing backend environment | Points at a hosted MongoDB cluster. It was not used for load tests. |
-| Local service ports | MongoDB 27017, Redis 6379, and backend 5000 were closed during inspection. |
+| Host | Windows 10 x64; Intel Core i5-12450HX; 12 logical processors; Docker Desktop on WSL2 |
+| Docker | 29.7.2; Linux engine available |
+| Containers | MongoDB 8.0, Redis 7 Alpine, backend and frontend; all services healthy in Compose project `urlshortener-perf-v2` |
+| k6 / Node.js | k6 2.2.0; Node.js 22.15.1 |
+| MongoDB target | Compose host `mongo`, database `urlshortener_perf`; exactly one URL document |
+| Redis target | Compose service `redis`; BullMQ stayed enabled in both cache modes |
+| Benchmark URL | `re7md7n` → `https://example.com/urlshortener-benchmark-target` |
+
+Git was clean before the benchmark. The original V1 script and all existing application changes were preserved. No hosted database or production service was used. The other running Docker projects and their volumes were left untouched.
 
 ## Method
 
-Use dedicated Compose project name urlshortener-perf-v2, which creates separate MongoDB and Redis volumes. Keep its MongoDB URI pointed at the Compose service mongo; never copy the ignored developer backend/.env into this environment. Seed exactly one valid URL in the isolated database and repeatedly redirect to its short ID.
+Each steady sample ran the existing `k6/redirect_benchmark.js` for 30 seconds with one existing URL, automatic redirect following disabled, and an HTTP 302 check. Three samples were completed at 10 and 25 VUs in each cache mode. MongoDB, Redis, BullMQ, worker count, URL, host, and k6 version stayed the same. Cache-on was primed with one redirect before its steady runs. Metrics and MongoDB server operation-counter snapshots were taken outside the k6 interval; queue metrics were filtered to jobs enqueued since each sample began.
 
-For the Redis comparison, keep MongoDB, Redis, BullMQ, worker count, URL, k6 version, VU count, duration, and host unchanged. Restart the backend with REDIRECT_CACHE_ENABLED=false for the cache-bypass baseline and once with it set to true for cache-on. This flag only bypasses the URL destination cache; Redis remains on for BullMQ. Before cache-on runs, prime the URL once using curl.exe (which does not follow redirects by default). For a single cold-cache observation, delete only that test URL's url:v1:<shortId> key in the isolated Redis container immediately before a short one-iteration run; subsequent iterations become hits.
+The cache-off run at 50 VUs showed the local backend and worker falling behind, so testing stopped before a third repeat or 100 VUs. A single cold-cache sample deleted only `url:v1:re7md7n` in the isolated Redis service, then ran one redirect iteration.
 
-Each steady run uses one existing short URL, does not call URL creation per iteration, disables redirect following, and requires every redirect response to be HTTP 302. k6 reports request count, throughput, average/median/p90/p95/p99 response latency, and check/error rate. Capture /metrics separately immediately before and after each run with the same since timestamp to keep polling out of the k6 request count; calculate application counter deltas and inspect BullMQ waiting/active/delayed/failed/completed counts and enqueue-to-persistence timing for jobs created since that timestamp. MongoDB URL-counter query activity is one conditional atomic update per successful redirect in both modes; cache-on should avoid destination-document reads after warmup. To quantify this directly, capture MongoDB serverStatus/opcounters or profiler deltas for the test database before and after the run.
+## Steady redirects
 
-Calculate queue enqueue and worker-processing throughput by dividing the respective enqueued and processed counter deltas by the k6 timed duration. Record final backlog after allowing the worker to drain, and keep redirect-request duration separate from end-to-end queue persistence timing.
+Values below are medians of three runs. Request counts are the median count across the 30-second k6 samples. Error rate was 0% in every steady run; every response passed the HTTP 302 check.
 
-Queue timing uses completed BullMQ job finishedOn minus timestamp, which measures enqueue-to-persistence completion for retained completed jobs, not only worker execution time. Queue metrics sample up to the most recent 1,000 completed jobs and 1,000 failed jobs, filtered to jobs enqueued since the supplied timestamp. Application counters are cumulative, so calculate deltas from the before/after snapshots. The dedicated Compose project's queue/database should be freshly created for the comparison; do not run cleanup commands that remove existing Docker volumes.
+| Cache mode | VUs | Requests | Req/s | Avg ms | Median ms | p95 ms | p99 ms | Cache hit ratio |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bypass | 10 | 14,094 | 469.63 | 21.09 | 19.67 | 32.60 | 47.71 | 0% |
+| Enabled | 10 | 13,106 | 436.50 | 22.70 | 20.51 | 37.11 | 54.19 | 32.91% |
+| Bypass | 25 | 13,873 | 461.59 | 53.81 | 48.51 | 86.88 | 150.15 | 0% |
+| Enabled | 25 | 17,855 | 594.68 | 41.87 | 39.31 | 61.13 | 90.41 | 19.38% |
 
-Run concurrency levels as separate runs at 10, 25, 50, and 100 VUs using the same short ID. The stress script is intentionally a manual command and ramps to 500 VUs only when explicitly invoked. Reduce MAX_VUS / STAGE_DURATION if the local host cannot sustain it. The optional endurance and spike scripts are also manual; run them only after steady tests remain healthy.
+### BullMQ and MongoDB observations
 
-## Results
+| Cache mode / VUs | Enqueued | Processed | Failed | End waiting / active / delayed | Median enqueue-to-persistence avg / p95 / p99 ms |
+|---|---:|---:|---:|---|---|
+| Bypass / 10 | 41,524 | 41,524 | 0 | 0 / 0 / 0 | 22.30 / 38 / 49 |
+| Enabled / 10 | 40,460 | 40,460 | 0 | 0 / 0 / 0 | 19.01 / 36 / 40 |
+| Bypass / 25 | 41,446 | 41,446 | 0 | 0 / 0 / 0 | 52.59 / 99 / 140 |
+| Enabled / 25 | 52,325 | 52,325 | 0 | 0 / 0 / 0 | 42.93 / 70 / 79 |
 
-### Steady redirects
+Enqueued and processed values sum the three per-run counter deltas; all stable samples drained to zero waiting, active, and delayed jobs. The timing sample is limited to up to 1,000 retained completed jobs per sample and measures enqueue-to-persistence completion, not worker execution alone.
 
-| Cache mode | VUs | Duration | Requests | Req/s | Error rate | Avg ms | Median ms | p90 ms | p95 ms | p99 ms | Cache hit ratio |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| Cache bypass | — | — | **Not measured** | — | — | — | — | — | — | — | — |
-| Redis warm cache | — | — | **Not measured** | — | — | — | — | — | — | — | — |
+MongoDB server-wide `opcounters` deltas were captured inside the isolated MongoDB container. Median query/update operation deltas per sample were 14,098/14,094 at cache-off 10 VUs and 13,110/17,434 at cache-on 10 VUs; at 25 VUs they were 13,877/13,873 and 17,859/21,448, respectively. These counters include health/readiness traffic and are not per-collection query counts.
 
-Run one row per VU level and repeat each mode at least three times before making comparative claims. Report individual runs and median-of-runs; do not fill this table with estimates.
+## Cold-cache single sample
 
-### Cold cache single sample
+The one cold miss returned HTTP 302 in 62.23 ms. Application deltas were one successful redirect, one cache miss, zero cache hits, one analytics job enqueued and processed, with no queue backlog after the sample. The URL cache key existed again after the redirect. This single observation is not a latency distribution.
 
-**Not measured.** Record the HTTP response status and one-request latency from
-the k6 one-iteration run. This is a single cold-miss observation, not a latency
-distribution or sustained miss-throughput result.
+## Load limit observed at 50 VUs
 
-### BullMQ and analytics persistence
+Two exploratory cache-off samples at 50 VUs passed every HTTP 302 check, but the worker could not keep up:
 
-| Cache mode / VUs | Enqueued delta | Processed delta | Failed delta | Retried jobs (sample) | End backlog (waiting/active/delayed) | Avg enqueue-to-persist ms | p95 ms | p99 ms | Analytics record count verified |
-|---|---:|---:|---:|---:|---|---:|---:|---:|---|
-| **Not measured** | — | — | — | — | — | — | — | — | — |
+| Sample | Requests | Req/s | Enqueued / processed | Waiting / active | Backend CPU after run |
+|---|---:|---:|---:|---|---:|
+| 1 | 16,526 | 549.47 | 16,526 / 8,905 | 7,611 / 10 | 104.60% |
+| 2 | 19,681 | 654.66 | 19,681 / 11,416 | 10,086 / 10 | 108.28% |
 
-### Stress / endurance / spike observations
-
-**Not run.** No controlled local stack was available during implementation. Record test command, host usage, error/latency behavior, queue backlog, and recovery observations when run.
+The queue later drained fully, but the repeated backlog growth showed that this host could not sustain the 50-VU analytics workload during the run. No 100-VU, stress, endurance, or spike run was attempted.
 
 ## Findings and limitations
 
-- No throughput or capacity conclusions can be drawn until the local Docker stack is available and runs complete.
-- The developer backend environment connects to a hosted database; it was not used for benchmarking.
-- MongoDB / Redis actual container versions and measured host resource usage remain pending because Docker Engine is unavailable.
-- BullMQ runs within the backend process, so queue worker CPU competes with the HTTP server in the same container.
-- The cache bypass is a benchmark-only environment switch. Leave it unset (enabled by default) for normal behavior.
+- Cache-on did not behave like a stable warm destination cache: measured hit ratios were only 17–33% despite priming. During cache-on runs, the isolated Redis URL-version key increased once per redirect, matching repeated invalidation by the redirect counter update path. The cache-on results therefore describe the current implementation under that behavior and should not be read as the benefit of a reliably warm cache.
+- At 10 VUs, bypass was faster by the median throughput and latency measures. At 25 VUs, cache-on showed higher median throughput and lower median latency, while still recording low cache hit ratios. The mixed result and observed invalidation do not support a general cache performance conclusion.
+- The app and BullMQ worker share one backend container, so redirect handling and analytics persistence compete for resources. The 50-VU backlog is a limit of this local setup and test workload, not a production capacity estimate.
+- MongoDB operation counters are server-wide within the isolated container; health polling contributes a small number of operations. Queue timing uses retained completed jobs, capped at 1,000 per sample.
 
-## Optimization recommendations
+## Artifacts
 
-No optimizations are recommended from this run because there are no measured V2 results yet. Review latency, MongoDB operation counts, queue backlog, and host utilization after completing the controlled runs before choosing an optimization.
+- [Per-run metrics and environment](performance-v2-measurements.json)
+- [Cold-cache result](performance-v2-cold-cache.json)
+- [Cold-cache k6 summary](performance-v2-cold-cache-k6.json)
+
+V1 historical measurements and the original V1 benchmark script were left unchanged.

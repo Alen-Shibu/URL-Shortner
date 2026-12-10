@@ -1,0 +1,838 @@
+﻿{
+    "project":  "urlshortener-perf-v2",
+    "database":  "urlshortener_perf",
+    "shortId":  "re7md7n",
+    "destination":  "https://example.com/urlshortener-benchmark-target",
+    "measuredDate":  "2026-12-10",
+    "host":  "Windows 10.0.26300 x64; Intel Core i5-12450HX; 12 logical processors; Docker Desktop WSL2; 5.643 GiB Docker memory",
+    "versions":  {
+                     "docker":  "29.7.2",
+                     "mongo":  "8.0",
+                     "redis":  "7-alpine",
+                     "k6":  "2.2.0",
+                     "node":  "22.15.1"
+                 },
+    "nominalDurationSeconds":  30,
+    "isolationVerified":  true,
+    "steadyRunCount":  12,
+    "runs":  [
+                 {
+                     "name":  "cache_off-vus10-rep1",
+                     "mode":  "cache_off",
+                     "vus":  10,
+                     "repetition":  1,
+                     "startedUtc":  "2026-12-10T03:25:40.5568719+00:00",
+                     "endedUtc":  "2026-12-10T03:26:11.5590270+00:00",
+                     "elapsedSeconds":  31,
+                     "httpRequests":  13250,
+                     "requestsPerSecond":  441.39,
+                     "checkPasses":  13250,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  22.45,
+                                       "median":  20.52,
+                                       "p90":  31.58,
+                                       "p95":  37.40,
+                                       "p99":  53.91
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  13250,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  13250,
+                                      "cacheMisses":  13250,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  13250
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  21.553,
+                                        "p95EnqueueToPersistenceMs":  36,
+                                        "p99EnqueueToPersistenceMs":  49
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  13254,
+                                                 "command":  13334,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  13250
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "5.47%",
+                                        "memory":  "55.39MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.84%",
+                                       "memory":  "136.3MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_off-vus10-rep2",
+                     "mode":  "cache_off",
+                     "vus":  10,
+                     "repetition":  2,
+                     "startedUtc":  "2026-12-10T03:26:15.7419579+00:00",
+                     "endedUtc":  "2026-12-10T03:26:46.3911113+00:00",
+                     "elapsedSeconds":  30.65,
+                     "httpRequests":  14094,
+                     "requestsPerSecond":  469.63,
+                     "checkPasses":  14094,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  21.09,
+                                       "median":  19.67,
+                                       "p90":  28.44,
+                                       "p95":  32.60,
+                                       "p99":  44.53
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  14094,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  14094,
+                                      "cacheMisses":  14094,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  14094
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  22.304,
+                                        "p95EnqueueToPersistenceMs":  38,
+                                        "p99EnqueueToPersistenceMs":  44
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  14098,
+                                                 "command":  14144,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  14094
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.38%",
+                                        "memory":  "137.6MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.31%",
+                                       "memory":  "137.8MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_off-vus10-rep3",
+                     "mode":  "cache_off",
+                     "vus":  10,
+                     "repetition":  3,
+                     "startedUtc":  "2026-12-10T03:26:50.1783789+00:00",
+                     "endedUtc":  "2026-12-10T03:27:20.8688203+00:00",
+                     "elapsedSeconds":  30.69,
+                     "httpRequests":  14180,
+                     "requestsPerSecond":  472.42,
+                     "checkPasses":  14180,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  20.98,
+                                       "median":  19.47,
+                                       "p90":  27.98,
+                                       "p95":  32.58,
+                                       "p99":  47.71
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  14180,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  14180,
+                                      "cacheMisses":  14180,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  14180
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  22.552,
+                                        "p95EnqueueToPersistenceMs":  38,
+                                        "p99EnqueueToPersistenceMs":  91
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  14184,
+                                                 "command":  14230,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  14180
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.19%",
+                                        "memory":  "137.7MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.20%",
+                                       "memory":  "140.3MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_off-vus25-rep1",
+                     "mode":  "cache_off",
+                     "vus":  25,
+                     "repetition":  1,
+                     "startedUtc":  "2026-12-10T03:27:24.7951427+00:00",
+                     "endedUtc":  "2026-12-10T03:27:55.8230433+00:00",
+                     "elapsedSeconds":  31.03,
+                     "httpRequests":  16137,
+                     "requestsPerSecond":  537.10,
+                     "checkPasses":  16137,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  46.29,
+                                       "median":  43.70,
+                                       "p90":  59.04,
+                                       "p95":  64.44,
+                                       "p99":  80.37
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  16137,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  16137,
+                                      "cacheMisses":  16137,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  16137
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  91.158,
+                                        "p95EnqueueToPersistenceMs":  136,
+                                        "p99EnqueueToPersistenceMs":  219
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  16141,
+                                                 "command":  16187,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  16137
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.23%",
+                                        "memory":  "140.4MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.24%",
+                                       "memory":  "148.3MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_off-vus25-rep2",
+                     "mode":  "cache_off",
+                     "vus":  25,
+                     "repetition":  2,
+                     "startedUtc":  "2026-12-10T03:27:59.5792444+00:00",
+                     "endedUtc":  "2026-12-10T03:28:30.7210020+00:00",
+                     "elapsedSeconds":  31.14,
+                     "httpRequests":  11436,
+                     "requestsPerSecond":  380.52,
+                     "checkPasses":  11436,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  65.03,
+                                       "median":  54.77,
+                                       "p90":  98.18,
+                                       "p95":  121.33,
+                                       "p99":  203.63
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  11436,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  11436,
+                                      "cacheMisses":  11436,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  11436
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  43.9,
+                                        "p95EnqueueToPersistenceMs":  76,
+                                        "p99EnqueueToPersistenceMs":  87
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  11440,
+                                                 "command":  11486,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  11436
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.28%",
+                                        "memory":  "148MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.53%",
+                                       "memory":  "148MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_off-vus25-rep3",
+                     "mode":  "cache_off",
+                     "vus":  25,
+                     "repetition":  3,
+                     "startedUtc":  "2026-12-10T03:28:34.8906262+00:00",
+                     "endedUtc":  "2026-12-10T03:29:05.7091478+00:00",
+                     "elapsedSeconds":  30.82,
+                     "httpRequests":  13873,
+                     "requestsPerSecond":  461.59,
+                     "checkPasses":  13873,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  53.81,
+                                       "median":  48.51,
+                                       "p90":  73.18,
+                                       "p95":  86.88,
+                                       "p99":  150.15
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  13873,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  13873,
+                                      "cacheMisses":  13873,
+                                      "cacheHits":  0,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  13873
+                                  },
+                     "cacheHitRatio":  0,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  52.594,
+                                        "p95EnqueueToPersistenceMs":  99,
+                                        "p99EnqueueToPersistenceMs":  140
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  13877,
+                                                 "command":  13923,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  13873
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.35%",
+                                        "memory":  "148.1MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.25%",
+                                       "memory":  "148.3MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus10-rep1",
+                     "mode":  "cache_on",
+                     "vus":  10,
+                     "repetition":  1,
+                     "startedUtc":  "2026-12-10T03:19:12.0062205+00:00",
+                     "endedUtc":  "2026-12-10T03:19:42.7158433+00:00",
+                     "elapsedSeconds":  30.71,
+                     "httpRequests":  13106,
+                     "requestsPerSecond":  436.50,
+                     "checkPasses":  13106,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  22.70,
+                                       "median":  21.08,
+                                       "p90":  31.18,
+                                       "p95":  37.11,
+                                       "p99":  54.19
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  13106,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  13106,
+                                      "cacheMisses":  8909,
+                                      "cacheHits":  4197,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  13106
+                                  },
+                     "cacheHitRatio":  0.3202,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  19.012,
+                                        "p95EnqueueToPersistenceMs":  36,
+                                        "p99EnqueueToPersistenceMs":  40
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  13110,
+                                                 "command":  8993,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  17303
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "4.42%",
+                                        "memory":  "53.5MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.89%",
+                                       "memory":  "122.5MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus10-rep2",
+                     "mode":  "cache_on",
+                     "vus":  10,
+                     "repetition":  2,
+                     "startedUtc":  "2026-12-10T03:19:47.3225065+00:00",
+                     "endedUtc":  "2026-12-10T03:20:18.1398901+00:00",
+                     "elapsedSeconds":  30.82,
+                     "httpRequests":  14335,
+                     "requestsPerSecond":  476.63,
+                     "checkPasses":  14335,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  20.77,
+                                       "median":  19.44,
+                                       "p90":  28.17,
+                                       "p95":  32.62,
+                                       "p99":  48.76
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  14335,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  14335,
+                                      "cacheMisses":  9563,
+                                      "cacheHits":  4772,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  14335
+                                  },
+                     "cacheHitRatio":  0.3329,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  20.546,
+                                        "p95EnqueueToPersistenceMs":  39,
+                                        "p99EnqueueToPersistenceMs":  70
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  14339,
+                                                 "command":  9613,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  19107
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.38%",
+                                        "memory":  "123.8MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.27%",
+                                       "memory":  "125.4MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus10-rep3",
+                     "mode":  "cache_on",
+                     "vus":  10,
+                     "repetition":  3,
+                     "startedUtc":  "2026-12-10T03:20:21.9365818+00:00",
+                     "endedUtc":  "2026-12-10T03:20:52.4915884+00:00",
+                     "elapsedSeconds":  30.56,
+                     "httpRequests":  13019,
+                     "requestsPerSecond":  433.80,
+                     "checkPasses":  13019,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  22.87,
+                                       "median":  20.51,
+                                       "p90":  32.18,
+                                       "p95":  38.75,
+                                       "p99":  70.98
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  13019,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  13019,
+                                      "cacheMisses":  8734,
+                                      "cacheHits":  4285,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  13019
+                                  },
+                     "cacheHitRatio":  0.3291,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  17.642,
+                                        "p95EnqueueToPersistenceMs":  30,
+                                        "p99EnqueueToPersistenceMs":  35
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  13024,
+                                                 "command":  8786,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  17434
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.23%",
+                                        "memory":  "125.5MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "1.59%",
+                                       "memory":  "131.7MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus25-rep1",
+                     "mode":  "cache_on",
+                     "vus":  25,
+                     "repetition":  1,
+                     "startedUtc":  "2026-12-10T03:20:56.3632324+00:00",
+                     "endedUtc":  "2026-12-10T03:21:27.0097812+00:00",
+                     "elapsedSeconds":  30.65,
+                     "httpRequests":  18279,
+                     "requestsPerSecond":  608.87,
+                     "checkPasses":  18279,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  40.90,
+                                       "median":  38.77,
+                                       "p90":  51.36,
+                                       "p95":  58.09,
+                                       "p99":  90.41
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  18279,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  18279,
+                                      "cacheMisses":  15110,
+                                      "cacheHits":  3169,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  18279
+                                  },
+                     "cacheHitRatio":  0.1734,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  32.61,
+                                        "p95EnqueueToPersistenceMs":  54,
+                                        "p99EnqueueToPersistenceMs":  56
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  18283,
+                                                 "command":  15160,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  21448
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.56%",
+                                        "memory":  "127.2MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.30%",
+                                       "memory":  "145.2MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus25-rep2",
+                     "mode":  "cache_on",
+                     "vus":  25,
+                     "repetition":  2,
+                     "startedUtc":  "2026-12-10T03:21:30.6488513+00:00",
+                     "endedUtc":  "2026-12-10T03:22:01.2925615+00:00",
+                     "elapsedSeconds":  30.64,
+                     "httpRequests":  16191,
+                     "requestsPerSecond":  539.26,
+                     "checkPasses":  16191,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  46.18,
+                                       "median":  43.60,
+                                       "p90":  61.28,
+                                       "p95":  68.02,
+                                       "p99":  90.35
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  16191,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  16191,
+                                      "cacheMisses":  13053,
+                                      "cacheHits":  3138,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  16191
+                                  },
+                     "cacheHitRatio":  0.1938,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  50.201,
+                                        "p95EnqueueToPersistenceMs":  93,
+                                        "p99EnqueueToPersistenceMs":  104
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  16195,
+                                                 "command":  13103,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  19329
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.54%",
+                                        "memory":  "144.8MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.41%",
+                                       "memory":  "145MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 },
+                 {
+                     "name":  "cache_on-vus25-rep3",
+                     "mode":  "cache_on",
+                     "vus":  25,
+                     "repetition":  3,
+                     "startedUtc":  "2026-12-10T03:22:05.0643046+00:00",
+                     "endedUtc":  "2026-12-10T03:22:36.3080418+00:00",
+                     "elapsedSeconds":  31.24,
+                     "httpRequests":  17855,
+                     "requestsPerSecond":  594.68,
+                     "checkPasses":  17855,
+                     "checkFails":  0,
+                     "latencyMs":  {
+                                       "avg":  41.87,
+                                       "median":  39.31,
+                                       "p90":  54.18,
+                                       "p95":  61.13,
+                                       "p99":  98.28
+                                   },
+                     "appDelta":  {
+                                      "analyticsJobFailures":  0,
+                                      "analyticsJobsProcessed":  17855,
+                                      "failedRedirects":  0,
+                                      "analyticsEnqueued":  17855,
+                                      "cacheMisses":  13465,
+                                      "cacheHits":  4390,
+                                      "analyticsQueueSubmissionFailures":  0,
+                                      "successfulRedirects":  17855
+                                  },
+                     "cacheHitRatio":  0.2459,
+                     "queueAfter":  {
+                                        "available":  true,
+                                        "waiting":  0,
+                                        "active":  0,
+                                        "delayed":  0,
+                                        "failed":  0,
+                                        "completed":  1000,
+                                        "sampledRetriedJobs":  0,
+                                        "sampledCompletedJobs":  1000,
+                                        "averageEnqueueToPersistenceMs":  42.932,
+                                        "p95EnqueueToPersistenceMs":  70,
+                                        "p99EnqueueToPersistenceMs":  79
+                                    },
+                     "mongoOpcounterDelta":  {
+                                                 "insert":  0,
+                                                 "query":  17859,
+                                                 "command":  13517,
+                                                 "delete":  0,
+                                                 "getmore":  0,
+                                                 "update":  22245
+                                             },
+                     "hostBefore":  {
+                                        "cpu":  "0.94%",
+                                        "memory":  "145.3MiB / 5.643GiB"
+                                    },
+                     "hostAfter":  {
+                                       "cpu":  "0.27%",
+                                       "memory":  "144.8MiB / 5.643GiB"
+                                   },
+                     "k6Exit":  0
+                 }
+             ],
+    "partialExploratoryRuns":  [
+                                   {
+                                       "name":  "cache_off-vus50-rep1",
+                                       "requests":  16526,
+                                       "requestsPerSecond":  549.47,
+                                       "checkPasses":  16526,
+                                       "checkFails":  0,
+                                       "analyticsEnqueued":  16526,
+                                       "analyticsJobsProcessed":  8905,
+                                       "waiting":  7611,
+                                       "active":  10,
+                                       "backendCpuAfter":  "104.60%",
+                                       "queueAverageEnqueueToPersistenceMs":  12645.75,
+                                       "queueP95Ms":  13122,
+                                       "queueP99Ms":  13161
+                                   },
+                                   {
+                                       "name":  "cache_off-vus50-rep2",
+                                       "requests":  19681,
+                                       "requestsPerSecond":  654.66,
+                                       "checkPasses":  19681,
+                                       "checkFails":  0,
+                                       "analyticsEnqueued":  19681,
+                                       "analyticsJobsProcessed":  11416,
+                                       "waiting":  10086,
+                                       "active":  10,
+                                       "backendCpuAfter":  "108.28%",
+                                       "queueAverageEnqueueToPersistenceMs":  16370.19,
+                                       "queueP95Ms":  16655,
+                                       "queueP99Ms":  16672
+                                   }
+                               ],
+    "coldCache":  {
+                      "sinceUtcMs":  1796873410771,
+                      "cacheEnabled":  true,
+                      "deletedKey":  "url:v1:re7md7n",
+                      "redisKeyExistedAfterRun":  true,
+                      "httpRequests":  1,
+                      "requestRate":  12.222682609933862,
+                      "latencyMs":  {
+                                        "avg":  62.2301,
+                                        "median":  62.2301,
+                                        "p90":  62.2301,
+                                        "p95":  62.2301,
+                                        "p99":  62.2301
+                                    },
+                      "checks":  {
+                                     "passes":  1,
+                                     "fails":  0,
+                                     "thresholds":  {
+                                                        "rate==1":  false
+                                                    },
+                                     "value":  1
+                                 },
+                      "appDelta":  {
+                                       "analyticsJobFailures":  0,
+                                       "analyticsJobsProcessed":  1,
+                                       "failedRedirects":  0,
+                                       "analyticsEnqueued":  1,
+                                       "cacheMisses":  1,
+                                       "cacheHits":  0,
+                                       "analyticsQueueSubmissionFailures":  0,
+                                       "successfulRedirects":  1
+                                   },
+                      "queue":  {
+                                    "available":  true,
+                                    "waiting":  0,
+                                    "active":  0,
+                                    "delayed":  0,
+                                    "failed":  0,
+                                    "completed":  1000,
+                                    "sampledRetriedJobs":  0,
+                                    "sampledCompletedJobs":  1,
+                                    "averageEnqueueToPersistenceMs":  12,
+                                    "p95EnqueueToPersistenceMs":  12,
+                                    "p99EnqueueToPersistenceMs":  12
+                                },
+                      "mongoOpcounterDelta":  {
+                                                  "insert":  0,
+                                                  "query":  2,
+                                                  "command":  12,
+                                                  "delete":  0,
+                                                  "getmore":  0,
+                                                  "update":  1
+                                              }
+                  }
+}

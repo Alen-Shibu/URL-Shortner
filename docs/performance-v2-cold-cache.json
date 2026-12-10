@@ -1,0 +1,54 @@
+﻿{
+    "sinceUtcMs":  1796873410771,
+    "cacheEnabled":  true,
+    "deletedKey":  "url:v1:re7md7n",
+    "redisKeyExistedAfterRun":  true,
+    "httpRequests":  1,
+    "requestRate":  12.222682609933862,
+    "latencyMs":  {
+                      "avg":  62.2301,
+                      "median":  62.2301,
+                      "p90":  62.2301,
+                      "p95":  62.2301,
+                      "p99":  62.2301
+                  },
+    "checks":  {
+                   "passes":  1,
+                   "fails":  0,
+                   "thresholds":  {
+                                      "rate==1":  false
+                                  },
+                   "value":  1
+               },
+    "appDelta":  {
+                     "analyticsJobFailures":  0,
+                     "analyticsJobsProcessed":  1,
+                     "failedRedirects":  0,
+                     "analyticsEnqueued":  1,
+                     "cacheMisses":  1,
+                     "cacheHits":  0,
+                     "analyticsQueueSubmissionFailures":  0,
+                     "successfulRedirects":  1
+                 },
+    "queue":  {
+                  "available":  true,
+                  "waiting":  0,
+                  "active":  0,
+                  "delayed":  0,
+                  "failed":  0,
+                  "completed":  1000,
+                  "sampledRetriedJobs":  0,
+                  "sampledCompletedJobs":  1,
+                  "averageEnqueueToPersistenceMs":  12,
+                  "p95EnqueueToPersistenceMs":  12,
+                  "p99EnqueueToPersistenceMs":  12
+              },
+    "mongoOpcounterDelta":  {
+                                "insert":  0,
+                                "query":  2,
+                                "command":  12,
+                                "delete":  0,
+                                "getmore":  0,
+                                "update":  1
+                            }
+}

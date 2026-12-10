@@ -205,9 +205,7 @@ The summary reports total, successful and failed requests, error rate, request r
 
 The earlier 1,000-VU stress test had a 99.02% error rate. Its request rate should not be interpreted as successful application throughput.
 
-V2 benchmarking uses an isolated Docker Compose environment to compare Redis cache bypass against Redis cache enabled, while keeping MongoDB and BullMQ active in both runs.
-
-No V2 measurements have been recorded yet. See [Performance Report V2](docs/performance-report-v2.md) for the test methodology and results status.
+V2 redirect measurements use the isolated Compose project `urlshortener-perf-v2` and database `urlshortener_perf`. MongoDB and BullMQ stay active in cache-bypass and cache-enabled runs. See [Performance Report V2](docs/performance-report-v2.md) for the measured results, host load limit, and cache behavior observed during the runs.
 
 ## Project Structure
 
