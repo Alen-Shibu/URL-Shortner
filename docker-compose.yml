@@ -20,7 +20,9 @@ services:
     build:
       context: ./backend
     environment:
-      NODE_ENV: production
+      NODE_ENV: ${NODE_ENV:-production}
+      PERFORMANCE_TEST_MODE: ${PERFORMANCE_TEST_MODE:-false}
+      PERFORMANCE_TEST_RATE_LIMIT: ${PERFORMANCE_TEST_RATE_LIMIT:-10}
       PORT: 5000
       MONGO_URI: ${MONGO_URI:?Set MONGO_URI in the root .env file using mongo as the hostname}
       BASE_URL: ${BASE_URL:-http://localhost:8080}

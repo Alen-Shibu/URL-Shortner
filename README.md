@@ -174,12 +174,34 @@ Example redirect benchmark:
 k6 run -e BASE_URL=http://localhost:5000 -e SHORT_ID=<short-id> -e VUS=10 -e DURATION=60s k6/redirect_benchmark.js
 ```
 
-Historical V1 load-test results:
+Historical V1 URL-creation results (original script; unchecked responses):
 
 | Virtual Users | Throughput | Error Rate | Average Latency | p95 Latency |
 |---|---:|---:|---:|---:|
 | 10 | 51.3 req/s | 0% | 194 ms | 657 ms |
 | 100 | 48.7 req/s | 0% | 1.92 s | 2.96 s |
+
+These V1 values came from the original unchecked POST /shorten script. It did not validate HTTP 200 responses or report an error rate, so the historical 0% error figures are retained as reported, not independently verified by that script.
+
+### Reproducible local URL-creation benchmark
+
+This benchmark sends URL creation requests only to the isolated local Compose stack. It refuses non-loopback BASE_URL values. Benchmark mode also requires NODE_ENV=development, the Compose Mongo service mongo, database urlshortener_perf, and Compose Redis service redis. Production always retains the 10 requests/minute creation limit.
+
+Copy the isolated example env file and start a separately named Compose project:
+
+```powershell
+Copy-Item .env.performance.example .env.performance
+docker compose --env-file .env.performance -p urlshortener-create-perf up --build -d
+```
+
+Run each VU level separately. Each successful iteration creates a new URL in the isolated performance database:
+
+```powershell
+k6 run -e BASE_URL=http://localhost:5000 -e VUS=10 -e DURATION=10s k6/url_creation_benchmark.js
+k6 run -e BASE_URL=http://localhost:5000 -e VUS=100 -e DURATION=10s k6/url_creation_benchmark.js
+```
+
+The summary reports total, successful and failed requests, error rate, request rate, average latency, p50, p90, p95 and p99. The current URL model also invalidates the new short ID in Redis after each insert, so this measures the full current URL-creation path, not only MongoDB insert speed. Benchmark records accumulate; no automatic cleanup is performed. Use only this dedicated local database and project.
 
 The earlier 1,000-VU stress test had a 99.02% error rate. Its request rate should not be interpreted as successful application throughput.
 

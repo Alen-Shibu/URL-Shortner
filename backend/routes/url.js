@@ -15,12 +15,13 @@ import {
 } from '../services/redirectMetrics.js'
 import { logger, safeErrorFields } from '../utils/logger.js'
 import { createShortUrl } from '../services/urlCreation.js'
+import { getUrlCreationRateLimit } from '../config/urlCreationRateLimit.js'
 
 const router = express.Router();
 
 const createUrlLimiter = rateLimit({
     windowMs: 60 * 1000, // 1 minute
-    limit: 10,
+    limit: getUrlCreationRateLimit(),
 
     standardHeaders: true,
     legacyHeaders: false,

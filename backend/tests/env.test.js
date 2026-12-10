@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { loadConfig } from '../config/env.js'
+import { getUrlCreationRateLimit } from '../config/urlCreationRateLimit.js'
 
 const baseEnvironment = {
     NODE_ENV: 'production',
@@ -47,5 +48,60 @@ describe('production environment validation', () => {
     it('rejects unsupported log levels', () => {
         expect(() => loadConfig({ ...baseEnvironment, LOG_LEVEL: 'verbose' }))
             .toThrow('LOG_LEVEL must be debug, info, warn, or error')
+    })
+})
+const performanceEnvironment = {
+    NODE_ENV: 'development',
+    MONGO_URI: 'mongodb://perfuser:perfredis123@mongo:27017/urlshortener_perf?authSource=admin',
+    BASE_URL: 'http://localhost:5000',
+    FRONTEND_URL: 'http://localhost:8080',
+    REDIS_URL: 'redis://:perfredis123@redis:6379',
+    PERFORMANCE_TEST_MODE: 'true',
+    PERFORMANCE_TEST_RATE_LIMIT: '1000000'
+}
+
+describe('local performance test safeguards', () => {
+    it('accepts only the dedicated local Compose services and database', () => {
+        const config = loadConfig(performanceEnvironment)
+        expect(config.performanceTestMode).toBe(true)
+    })
+
+    it('rejects benchmark mode in production', () => {
+        expect(() => loadConfig({
+            ...performanceEnvironment,
+            NODE_ENV: 'production'
+        })).toThrow(/PERFORMANCE_TEST_MODE is allowed only in development/)
+    })
+
+    it('rejects a non-local MongoDB host or another database', () => {
+        expect(() => loadConfig({
+            ...performanceEnvironment,
+            MONGO_URI: 'mongodb+srv://db.example.test/urlshortener_perf'
+        })).toThrow(/requires the local mongo service and urlshortener_perf database/)
+
+        expect(() => loadConfig({
+            ...performanceEnvironment,
+            MONGO_URI: 'mongodb://mongo:27017/production'
+        })).toThrow(/requires the local mongo service and urlshortener_perf database/)
+    })
+
+    it('rejects a non-local Redis service', () => {
+        expect(() => loadConfig({
+            ...performanceEnvironment,
+            REDIS_URL: 'rediss://redis.example.test:6380'
+        })).toThrow(/requires the local redis service/)
+    })
+
+    it('keeps the production creation limit at 10 despite benchmark variables', () => {
+        expect(getUrlCreationRateLimit({
+            NODE_ENV: 'production',
+            PERFORMANCE_TEST_MODE: 'true',
+            PERFORMANCE_TEST_RATE_LIMIT: '1000000'
+        })).toBe(10)
+    })
+
+    it('uses the high limit only when explicitly enabled outside production', () => {
+        expect(getUrlCreationRateLimit(performanceEnvironment)).toBe(1000000)
+        expect(getUrlCreationRateLimit({ NODE_ENV: 'development' })).toBe(10)
     })
 })
